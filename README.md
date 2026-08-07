@@ -93,6 +93,8 @@ docker run -d --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:4-management
 
 La aplicación publica y consume **domain events** a través de un puerto hexagonal `EventBus` (`publish` / `subscribe`), sin que el dominio dependa del transporte concreto.
 
+![C3 Event Bus](./diagrams/c4model/ticketwave-c3-event-bus.drawio.svg)
+
 ### Domain Events (`com.ticketwave.domain.events`)
 
 | Evento                   | Se publica cuando...                          |
