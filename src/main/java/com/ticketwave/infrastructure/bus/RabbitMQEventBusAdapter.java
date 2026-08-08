@@ -4,6 +4,8 @@ import com.ticketwave.domain.bus.EventBus;
 import com.ticketwave.domain.bus.EventHandler;
 import com.ticketwave.domain.events.DomainEvent;
 import jakarta.annotation.PostConstruct;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.AmqpAdmin;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
@@ -24,6 +26,8 @@ import java.util.function.Consumer;
  * monolith reacts to them. Used when the rabbitmq profile is active.
  */
 public class RabbitMQEventBusAdapter implements EventBus {
+
+    private static final Logger log = LoggerFactory.getLogger(RabbitMQEventBusAdapter.class);
 
     public static final String EXCHANGE = "ticketwave.events";
     public static final String QUEUE = "ticketwave.events.all";
@@ -49,16 +53,23 @@ public class RabbitMQEventBusAdapter implements EventBus {
         amqpAdmin.declareExchange(exchange);
         amqpAdmin.declareQueue(queue);
         amqpAdmin.declareBinding(binding);
+        log.info("RabbitMQ topology declared: exchange={}, queue={}, routingKey={}", EXCHANGE, QUEUE, ROUTING_KEY);
     }
 
     @Override
     public void publish(DomainEvent event) {
-        rabbitTemplate.convertAndSend(EXCHANGE, event.getClass().getSimpleName(), event);
+        String routingKey = event.getClass().getSimpleName();
+        log.debug("Publishing event to RabbitMQ: type={}, id={}, exchange={}, routingKey={}",
+                routingKey, event.id(), EXCHANGE, routingKey);
+        rabbitTemplate.convertAndSend(EXCHANGE, routingKey, event);
     }
 
     @RabbitListener(queues = QUEUE)
     public void onMessage(DomainEvent event) {
-        for (Consumer<DomainEvent> consumer : handlers.getOrDefault(event.getClass(), List.of())) {
+        log.debug("Received event from RabbitMQ: type={}, id={}", event.getClass().getSimpleName(), event.id());
+        List<Consumer<DomainEvent>> consumers = handlers.getOrDefault(event.getClass(), List.of());
+        log.debug("Dispatching to {} handler(s) for type={}", consumers.size(), event.getClass().getSimpleName());
+        for (Consumer<DomainEvent> consumer : consumers) {
             consumer.accept(event);
         }
     }
