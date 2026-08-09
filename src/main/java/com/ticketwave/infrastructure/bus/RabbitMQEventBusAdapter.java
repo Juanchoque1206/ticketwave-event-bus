@@ -59,16 +59,16 @@ public class RabbitMQEventBusAdapter implements EventBus {
     @Override
     public void publish(DomainEvent event) {
         String routingKey = event.getClass().getSimpleName();
-        log.debug("Publishing event to RabbitMQ: type={}, id={}, exchange={}, routingKey={}",
+        log.info("Publishing event to RabbitMQ: type={}, id={}, exchange={}, routingKey={}",
                 routingKey, event.id(), EXCHANGE, routingKey);
         rabbitTemplate.convertAndSend(EXCHANGE, routingKey, event);
     }
 
     @RabbitListener(queues = QUEUE)
     public void onMessage(DomainEvent event) {
-        log.debug("Received event from RabbitMQ: type={}, id={}", event.getClass().getSimpleName(), event.id());
+        log.info("Received event from RabbitMQ: type={}, id={}", event.getClass().getSimpleName(), event.id());
         List<Consumer<DomainEvent>> consumers = handlers.getOrDefault(event.getClass(), List.of());
-        log.debug("Dispatching to {} handler(s) for type={}", consumers.size(), event.getClass().getSimpleName());
+        log.info("Dispatching to {} handler(s) for type={}", consumers.size(), event.getClass().getSimpleName());
         for (Consumer<DomainEvent> consumer : consumers) {
             consumer.accept(event);
         }
