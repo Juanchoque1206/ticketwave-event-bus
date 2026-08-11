@@ -1,6 +1,5 @@
 package com.ticketwave.config;
 
-import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.ticketwave.domain.bus.EventBus;
 import com.ticketwave.infrastructure.bus.InMemoryEventBus;
 import com.ticketwave.infrastructure.bus.RabbitMQEventBusAdapter;
@@ -11,10 +10,7 @@ import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
-import tools.jackson.databind.DefaultTyping;
 import tools.jackson.databind.json.JsonMapper;
-import tools.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
-import tools.jackson.databind.jsontype.PolymorphicTypeValidator;
 
 /**
  * Selects the EventBus transport without the domain code knowing anything about
@@ -42,15 +38,13 @@ public class EventBusConfig {
     }
 
     /**
-     * ObjectMapper with open polymorphic typing so that records implementing the
-     * DomainEvent interface can be serialized and deserialized over AMQP.
+     * Plain JSON mapper. The concrete DomainEvent record is inferred on the
+     * consumer side from the {@code __TypeId__} header added by
+     * {@link JacksonJsonMessageConverter}, so no polymorphic default typing is
+     * needed (default typing would otherwise wrap every scalar field and be
+     * rejected by a subtype validator).
      */
     private static JsonMapper domainEventObjectMapper() {
-        PolymorphicTypeValidator typeValidator = BasicPolymorphicTypeValidator.builder()
-                .allowIfSubType("com.ticketwave.domain.events.")
-                .build();
-        return JsonMapper.builder()
-                .activateDefaultTyping(typeValidator, DefaultTyping.NON_FINAL, JsonTypeInfo.As.PROPERTY)
-                .build();
+        return JsonMapper.builder().build();
     }
 }

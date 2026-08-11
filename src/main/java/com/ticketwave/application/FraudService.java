@@ -63,7 +63,7 @@ public class FraudService {
     }
 
     public void markOrder(UUID orderId, AppUser user) {
-        String key = "fraud:dup:" + user.getId();
+        String key = "fraud:dup:" + (user != null ? user.getId() : "anon:" + orderId);
         redisTemplate.opsForValue().setIfAbsent(key, orderId.toString(), Duration.ofMinutes(5));
     }
 }

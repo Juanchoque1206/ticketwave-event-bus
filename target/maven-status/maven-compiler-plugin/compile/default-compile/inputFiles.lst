@@ -60,6 +60,7 @@ C:\juandev\mdeis\project\complete-version\ticketwave-event-bus\ticketwave-event-
 C:\juandev\mdeis\project\complete-version\ticketwave-event-bus\ticketwave-event-bus\src\main\java\com\ticketwave\domain\venue\VenueRepository.java
 C:\juandev\mdeis\project\complete-version\ticketwave-event-bus\ticketwave-event-bus\src\main\java\com\ticketwave\infrastructure\bus\InMemoryEventBus.java
 C:\juandev\mdeis\project\complete-version\ticketwave-event-bus\ticketwave-event-bus\src\main\java\com\ticketwave\infrastructure\bus\RabbitMQEventBusAdapter.java
+C:\juandev\mdeis\project\complete-version\ticketwave-event-bus\ticketwave-event-bus\src\main\java\com\ticketwave\infrastructure\controller\EventBusTestController.java
 C:\juandev\mdeis\project\complete-version\ticketwave-event-bus\ticketwave-event-bus\src\main\java\com\ticketwave\infrastructure\controller\EventController.java
 C:\juandev\mdeis\project\complete-version\ticketwave-event-bus\ticketwave-event-bus\src\main\java\com\ticketwave\infrastructure\controller\FraudController.java
 C:\juandev\mdeis\project\complete-version\ticketwave-event-bus\ticketwave-event-bus\src\main\java\com\ticketwave\infrastructure\controller\NotificationController.java

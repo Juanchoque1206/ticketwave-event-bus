@@ -19,8 +19,6 @@ import com.ticketwave.domain.promotion.PromotionScope;
 import com.ticketwave.domain.promotion.PromotionType;
 import com.ticketwave.domain.ticket.Ticket;
 import com.ticketwave.domain.ticket.TicketStatus;
-import com.ticketwave.domain.user.AppUser;
-import com.ticketwave.domain.user.Role;
 import com.ticketwave.domain.venue.Venue;
 import com.ticketwave.infrastructure.dto.event.EventResponse;
 import com.ticketwave.infrastructure.dto.order.CreateOrderRequest;
@@ -48,7 +46,6 @@ public class TicketOrderService {
 
     private final TicketOrderRepository orderRepository;
     private final EventService eventService;
-    private final UserService userService;
     private final PromotionService promotionService;
     private final FraudService fraudService;
     private final NotificationService notificationService;
@@ -58,7 +55,6 @@ public class TicketOrderService {
 
     public TicketOrderService(TicketOrderRepository orderRepository,
                               EventService eventService,
-                              UserService userService,
                               PromotionService promotionService,
                               FraudService fraudService,
                               NotificationService notificationService,
@@ -67,7 +63,6 @@ public class TicketOrderService {
                               @Value("${ticketwave.order-ttl-minutes:15}") long orderTtlMinutes) {
         this.orderRepository = orderRepository;
         this.eventService = eventService;
-        this.userService = userService;
         this.promotionService = promotionService;
         this.fraudService = fraudService;
         this.notificationService = notificationService;
@@ -77,9 +72,8 @@ public class TicketOrderService {
     }
 
     @Transactional
-    public OrderResponse createReservation(AuthenticationContext ctx, CreateOrderRequest request) {
-        AppUser user = userService.findByUsername(ctx.username());
-        fraudService.guard(user, ctx.ipAddress());
+    public OrderResponse createReservation(CreateOrderRequest request) {
+        fraudService.guard(null, null);
 
         Event event = eventService.getEntity(request.eventId());
         EventResponse capacity = eventService.reserveCapacity(event.getId(), request.quantity());
@@ -89,7 +83,6 @@ public class TicketOrderService {
         }
 
         TicketOrder order = new TicketOrder();
-        order.setUser(user);
         order.setEvent(event);
         order.setQuantity(request.quantity());
         order.setReservedAt(LocalDateTime.now());
@@ -112,7 +105,7 @@ public class TicketOrderService {
                     order.getId(), appliedPromotionCode, discount));
         }
 
-        fraudService.markOrder(order.getId(), user);
+        fraudService.markOrder(order.getId(), null);
         return toResponse(order, discount);
     }
 
@@ -123,8 +116,10 @@ public class TicketOrderService {
         orderRepository.save(order);
 
         List<Ticket> tickets = emitTickets(order);
-        notificationService.send(order.getUser(), NotificationType.PAYMENT_RECEIVED,
-                "Payment received", "Your payment for order " + orderId + " was received.");
+        if (order.getUser() != null) {
+            notificationService.send(order.getUser(), NotificationType.PAYMENT_RECEIVED,
+                    "Payment received", "Your payment for order " + orderId + " was received.");
+        }
 
         return toResponse(order, BigDecimal.ZERO, tickets.stream().map(Ticket::getId).toList());
     }
@@ -158,9 +153,12 @@ public class TicketOrderService {
         orderRepository.save(order);
         eventService.releaseCapacity(order.getEvent().getId(), order.getQuantity());
         eventBus.publish(new TicketOrderCancelled(UUID.randomUUID(), Instant.now(),
-                order.getId(), order.getUser().getId(), order.getEvent().getId(), order.getQuantity()));
-        notificationService.send(order.getUser(), NotificationType.ORDER_CANCELLED,
-                "Order cancelled", "Your order " + orderId + " has been cancelled.");
+                order.getId(), order.getUser() != null ? order.getUser().getId() : null,
+                order.getEvent().getId(), order.getQuantity()));
+        if (order.getUser() != null) {
+            notificationService.send(order.getUser(), NotificationType.ORDER_CANCELLED,
+                    "Order cancelled", "Your order " + orderId + " has been cancelled.");
+        }
     }
 
     @Transactional
@@ -182,9 +180,8 @@ public class TicketOrderService {
     }
 
     @Transactional(readOnly = true)
-    public List<OrderResponse> listOrdersForUser(AuthenticationContext ctx) {
-        AppUser user = userService.findByUsername(ctx.username());
-        return orderRepository.findByUserId(user.getId())
+    public List<OrderResponse> listOrders() {
+        return orderRepository.findAll()
                 .stream().map(o -> toResponse(o, BigDecimal.ZERO)).toList();
     }
 
@@ -211,8 +208,5 @@ public class TicketOrderService {
         return new OrderResponse(order.getId(), order.getEvent().getId(), order.getEvent().getName(),
                 order.getStatus(), order.getQuantity(), subtotal.subtract(discount), discount,
                 order.getReservedAt(), order.getExpiresAt(), ticketIds);
-    }
-
-    public record AuthenticationContext(String username, String ipAddress) {
     }
 }

@@ -75,9 +75,6 @@ class TicketOrderFlowIntegrationTest {
         AppUser user = createUser();
         Event event = createEvent();
 
-        TicketOrderService.AuthenticationContext ctx =
-                new TicketOrderService.AuthenticationContext(user.getUsername(), "127.0.0.1");
-
         TicketOrder order = new TicketOrder();
         order.setUser(user);
         order.setEvent(event);
