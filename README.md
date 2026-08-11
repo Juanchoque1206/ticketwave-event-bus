@@ -37,13 +37,6 @@ ticketwave-events/
 - Redis 7+ (only in profiles that use Redis)
 - RabbitMQ 4 (only with the `rabbitmq` profile)
 
-### Prerequisites (Docker containers)
-
-```bash
-# RabbitMQ
-docker run -d --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:4-management
-```
-
 ## Profiles
 
 | Profile     | Database                 | Cache / Redis | Event bus     |
