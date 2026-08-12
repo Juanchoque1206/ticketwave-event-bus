@@ -1,6 +1,25 @@
 # TicketWave Events
 
 Modular monolithic platform (Spring Boot 4, Java 21) for event management and ticket sales, with a unified **reservation + purchase** flow based on `TicketOrder` and a decoupled **event bus** (in-memory or RabbitMQ).
+## Architecture Diagrams
+
+Documentation diagrams (SVG, editable in draw.io):
+
+### C4 model — `diagrams/c4model/`
+
+![C2 c4model diagram](./diagrams/c4model/ticketwave-c2-container.drawio.svg)
+
+| Level | File | Description |
+|-------|------|-------------|
+| C1 | `ticketwave-c1-context.drawio.svg` | System context: users and external systems around TicketWave |
+| C2 | `ticketwave-c2-container.drawio.svg` | Containers: web/API, monolith, database, Redis |
+| C3 | `ticketwave-c3-event-search.drawio.svg` | Component: event search |
+| C3 | `ticketwave-c3-digital-ticket-service.drawio.svg` | Component: digital ticket service |
+| C3 | `ticketwave-c3-ticket-purchase.drawio.svg` | Component: ticket purchase flow |
+| C3 | `ticketwave-c3-payment-service.drawio.svg` | Component: payment service |
+| C3 | `ticketwave-c3-promotions-service.drawio.svg` | Component: promotions service |
+| C3 | `ticketwave-c3-notifications-service.drawio.svg` | Component: notifications service |
+| C3 | `ticketwave-c3-refunds-cancellations.drawio.svg` | Component: refunds & cancellations |
 
 ## Architecture
 
@@ -90,27 +109,6 @@ Swagger UI: http://localhost:8081/swagger-ui/index.html#/event-bus-test-controll
 #redis
 #docker run -d --name redis -p 6379:6379 redis:7-alpine
 ```
-
-## Event Bus
-
-The application publishes and consumes **domain events** through a hexagonal `EventBus` port (`publish` / `subscribe`), without the domain depending on the concrete transport.
-
-![C3 Event Bus](./diagrams/c4model/ticketwave-c3-digital-ticket-service.drawio.svg)
-
-### Domain Events (`com.ticketwave.domain.events`)
-
-| Event                   | Published when...                        |
-|-------------------------|------------------------------------------|
-| `EventCreated`          | An event is created                      |
-| `EventUpdated`          | An event is updated                      |
-| `EventCancelled`        | An event is cancelled                    |
-| `TicketOrderReserved`   | An order is reserved                     |
-| `TicketOrderConfirmed`  | The order and payment are confirmed      |
-| `TicketOrderCancelled`  | An order is cancelled                    |
-| `TicketRefunded`        | A ticket is refunded                     |
-| `PromotionApplied`      | A promotional code is applied            |
-| `FraudDetected`         | Suspicious fraud activity is detected    |
-
 ### Transports
 
 - **`InMemoryEventBus`** (default): synchronous delivery on the calling thread. Ideal for development and tests.
